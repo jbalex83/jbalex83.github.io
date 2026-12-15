@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact – Mon Site</title>
+  <meta name="description" content="Contactez-moi pour échanger sur votre projet.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="logo" href="index.html">mon<span>site</span></a>
+      <button class="menu-btn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+      <ul>
+        <li><a href="index.html">Accueil</a></li>
+        <li><a href="a-propos.html">À propos</a></li>
+        <li><a href="projets.html">Projets</a></li>
+        <li><a href="contact.html" aria-current="page">Contact</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <div class="container page-title">
+      <h1>Contact</h1>
+      <p>Une question, un projet ? Écrivez-moi, je réponds sous 48 h.</p>
+    </div>
+
+    <section>
+      <div class="container two-col">
+        <div>
+          <h2>Coordonnées</h2>
+          <ul class="contact-list">
+            <li>📧 <a href="mailto:votre.email@exemple.fr">votre.email@exemple.fr</a></li>
+            <li>📍 Ville, France</li>
+            <li>💼 <a href="https://github.com/votre-pseudo" target="_blank" rel="noopener">github.com/votre-pseudo</a></li>
+          </ul>
+        </div>
+
+        <form id="contact-form">
+          <div>
+            <label for="nom">Nom</label>
+            <input id="nom" name="nom" type="text" required autocomplete="name">
+          </div>
+          <div>
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" required autocomplete="email">
+          </div>
+          <div>
+            <label for="message">Message</label>
+            <textarea id="message" name="message" required></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Envoyer</button>
+          <p class="form-note">Le bouton ouvre votre application de messagerie avec le message pré-rempli.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <span>© <span id="year">2026</span> Mon Site. Tous droits réservés.</span>
+      <span>Fait avec ❤️ et hébergé sur GitHub Pages</span>
+    </div>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>
