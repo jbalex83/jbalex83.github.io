@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chatbot IA – Mon Site</title>
+  <meta name="description" content="Discutez avec une IA qui tourne entièrement dans votre navigateur, sans serveur ni clé API.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="logo" href="index.html">mon<span>site</span></a>
+      <button class="menu-btn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+      <ul>
+        <li><a href="index.html">Accueil</a></li>
+        <li><a href="a-propos.html">À propos</a></li>
+        <li><a href="projets.html">Projets</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="chatbot.html" aria-current="page">Chatbot</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <div class="container page-title">
+      <h1>Chatbot IA 🤖</h1>
+      <p>Une IA qui tourne <strong>entièrement dans votre navigateur</strong> : aucune donnée n'est envoyée sur Internet, aucune clé API, 100 % gratuit.</p>
+    </div>
+
+    <section style="padding-top: 1rem;">
+      <div class="container">
+        <div class="chat-card">
+          <div class="chat-setup" id="setup">
+            <label for="model-select">Choisissez un modèle</label>
+            <div class="setup-row">
+              <select id="model-select">
+                <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen 0.5B — léger (~500 Mo, rapide)</option>
+                <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC" selected>Llama 3.2 1B — équilibré (~900 Mo)</option>
+                <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen 1.5B — plus malin (~1,4 Go, plus lent)</option>
+              </select>
+              <button class="btn btn-primary" id="load-btn">Charger l'IA</button>
+            </div>
+            <div class="progress-wrap" id="progress-wrap" hidden>
+              <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+              <p class="form-note" id="progress-text">Préparation…</p>
+            </div>
+            <p class="form-note">Le téléchargement n'a lieu qu'une fois : le modèle reste ensuite en cache dans votre navigateur. Un navigateur récent (Chrome, Edge) est nécessaire.</p>
+          </div>
+
+          <div id="unsupported" hidden>
+            <p>⚠️ Votre navigateur ne prend pas en charge <strong>WebGPU</strong>, nécessaire pour faire tourner l'IA localement. Essayez avec Chrome ou Edge récents, sur ordinateur.</p>
+          </div>
+
+          <div class="chat-zone" id="chat-zone" hidden>
+            <div class="chat-log" id="chat-log" aria-live="polite"></div>
+            <form class="chat-form" id="chat-form">
+              <input type="text" id="chat-input" placeholder="Écrivez votre message…" autocomplete="off" maxlength="500">
+              <button class="btn btn-primary" type="submit" id="send-btn">Envoyer</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <span>© <span id="year">2026</span> Mon Site. Tous droits réservés.</span>
+      <span>Fait avec ❤️ et hébergé sur GitHub Pages</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script type="module">
+    const setup = document.getElementById('setup');
+    const unsupported = document.getElementById('unsupported');
+    const chatZone = document.getElementById('chat-zone');
+    const chatLog = document.getElementById('chat-log');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-btn');
+    const loadBtn = document.getElementById('load-btn');
+    const modelSelect = document.getElementById('model-select');
+    const progressWrap = document.getElementById('progress-wrap');
+    const progressFill = document.getElementById('progress-fill');
+    const progressText = document.getElementById('progress-text');
+
+    if (!navigator.gpu) {
+      unsupported.hidden = false;
+      setup.hidden = true;
+    }
+
+    let engine = null;
+    let busy = false;
+    const history = [
+      { role: 'system', content: 'Tu es un assistant sympa qui répond en français, de façon courte et claire.' }
+    ];
+
+    function addMessage(role, text) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+      div.appendChild(bubble);
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      return bubble;
+    }
+
+    loadBtn.addEventListener('click', async () => {
+      loadBtn.disabled = true;
+      modelSelect.disabled = true;
+      progressWrap.hidden = false;
+      progressText.textContent = 'Téléchargement du modèle…';
+      try {
+        const webllm = await import('https://esm.run/@mlc-ai/web-llm');
+        engine = await webllm.CreateMLCEngine(modelSelect.value, {
+          initProgressCallback: (report) => {
+            progressText.textContent = report.text;
+            if (report.progress) progressFill.style.width = Math.round(report.progress * 100) + '%';
+          }
+        });
+        setup.hidden = true;
+        chatZone.hidden = false;
+        addMessage('bot', 'Bonjour 👋 Je suis chargé et je tourne dans votre navigateur. Posez-moi une question !');
+        chatInput.focus();
+      } catch (err) {
+        progressText.textContent = 'Erreur au chargement : ' + err.message;
+        loadBtn.disabled = false;
+        modelSelect.disabled = false;
+      }
+    });
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || busy || !engine) return;
+      busy = true;
+      sendBtn.disabled = true;
+      chatInput.value = '';
+      addMessage('user', text);
+      history.push({ role: 'user', content: text });
+      const botBubble = addMessage('bot', '…');
+      try {
+        const chunks = await engine.chat.completions.create({
+          messages: history,
+          stream: true,
+          max_tokens: 512
+        });
+        let reply = '';
+        for await (const chunk of chunks) {
+          const delta = chunk.choices[0]?.delta?.content || '';
+          reply += delta;
+          botBubble.textContent = reply;
+          chatLog.scrollTop = chatLog.scrollHeight;
+        }
+        history.push({ role: 'assistant', content: reply });
+      } catch (err) {
+        botBubble.textContent = 'Oups, une erreur est survenue : ' + err.message;
+      }
+      busy = false;
+      sendBtn.disabled = false;
+      chatInput.focus();
+    });
+  </script>
+</body>
+</html>
